@@ -1,9 +1,7 @@
-/* معمل Java التفاعلي — محرر كود + مترجم مصغّر + مهام موجهة. بيشتغل كله في المتصفح. */
 (function (global) {
 'use strict';
 var CORE = global.JAVA_CORE;
 
-/* ---------- المهام (المخرجات المتوقعة متأكد منها على JDK حقيقي) ---------- */
 var MISSIONS = [
   {
     "id": "m1",
@@ -96,7 +94,6 @@ function checkMission(m, srcText) {
   return { pass: normalize(res.output) === normalize(m.expected), output: res.output, error: null };
 }
 
-/* ---------- واجهة المتصفح ---------- */
 if (typeof document === 'undefined') {
   global.JAVA_LAB = { MISSIONS: MISSIONS, checkMission: checkMission };
   return;

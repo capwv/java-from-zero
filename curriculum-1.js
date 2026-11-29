@@ -1,4 +1,3 @@
-/* Curriculum part 1: why Java, setup, hello, variables, conditions, loops, arrays */
 var CURRICULUM = window.CURRICULUM || [];
 CURRICULUM.push(
 {

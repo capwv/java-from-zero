@@ -1,8 +1,3 @@
-/* معمل Java — mini-interpreter core (client-side, no server).
-   Supports a teaching subset: int/double/boolean/char/String, arrays,
-   ArrayList/HashMap, methods, classes/objects, inheritance, try/catch,
-   loops and conditions. Exposed as window.JAVA_CORE.run(source) ->
-   { ok, output, error } where error is { line, message }. */
 (function () {
   'use strict';
 
@@ -14,7 +9,6 @@
   function rt(type, msg) { throw new JavaException(type, msg); }
   function err(msg) { throw new Error(msg); }
 
-  /* ============ Lexer ============ */
   var KEYWORDS = ['class','interface','extends','implements','public','private','protected','static','final','void','int','double','boolean','char','String','long','float','var','new','return','if','else','for','while','do','break','continue','try','catch','finally','throw','this','super','import','true','false','null','switch','case','default','instanceof','package','abstract','@Override'];
   var OPS = ['@Override','@','>>=','<<=','++','--','+=','-=','*=','/=','%=','==','!=','<=','>=','&&','||','<<','>>','->','=','<','>','+','-','*','/','%','!','?',';',':',',','.','(',')','{','}','[',']','&','|'];
 
@@ -80,7 +74,6 @@
     return toks;
   }
 
-  /* ============ Parser ============ */
   function Parser(toks) { this.toks = toks; this.i = 0; }
   Parser.prototype.peek = function (o) { return this.toks[this.i + (o || 0)]; };
   Parser.prototype.next = function () { return this.toks[this.i++]; };
@@ -117,7 +110,7 @@
   Parser.prototype.parseTopLevel = function () {
     this.parseModifiers();
     if (this.at('class') || this.at('interface')) return this.parseClass();
-    // method or field or statement at top level (lab synthetic class)
+
     var save = this.i;
     try {
       var type = this.parseType();
@@ -144,7 +137,7 @@
       this.parseModifiers();
       var save = this.i;
       var t1 = this.next();
-      if (t1.v === name && this.at('(')) { // constructor
+      if (t1.v === name && this.at('(')) {
         this.expect('(');
         var params = this.parseParams();
         var body = this.parseBlock();
@@ -218,7 +211,7 @@
     }
     if (this.accept('for')) {
       this.expect('(');
-      // enhanced for?  type IDENT ':' expr
+
       var save = this.i;
       try {
         var ft = this.parseType();
@@ -230,7 +223,7 @@
             return { kind: 'foreach', type: ft, name: fn, src: src, body: this.parseStatement() };
           }
         }
-      } catch (e) { /* fall through */ }
+      } catch (e) {  }
       this.i = save;
       var init = null;
       if (!this.at(';')) {
@@ -274,7 +267,7 @@
     if (this.accept('break')) { this.expect(';'); return { kind: 'break' }; }
     if (this.accept('continue')) { this.expect(';'); return { kind: 'continue' }; }
     if (this.accept('switch')) return this.parseSwitch();
-    // variable declaration or expression statement
+
     var save3 = this.i;
     try {
       var type2 = this.parseType();
@@ -322,7 +315,7 @@
   };
 
   Parser.prototype.parseExprOrInit = function (type) {
-    if (this.at('{')) { // array initializer
+    if (this.at('{')) {
       this.expect('{');
       var items = [];
       if (!this.at('}')) do { items.push(this.parseExpr()); } while (this.accept(','));
@@ -393,7 +386,7 @@
   };
 
   Parser.prototype.looksLikeCast = function () {
-    // '(' Type ')' where Type is primitive/String or Capitalized ident
+
     var t1 = this.toks[this.i + 1], t2 = this.toks[this.i + 2];
     if (!t1 || !t2) return false;
     if (t2.v !== ')') return false;
@@ -435,7 +428,7 @@
         }
         continue;
       }
-      if (this.at('(')) { // direct call: name(...)
+      if (this.at('(')) {
         this.expect('(');
         var args2 = this.at(')') ? [] : this.parseExprList();
         this.expect(')');
@@ -476,7 +469,6 @@
   window.__JAVA_EX = { JavaException: JavaException, rt: rt, err: err };
 })();
 
-/* ============ Interpreter ============ */
 (function () {
   'use strict';
   var JavaException = window.__JAVA_EX.JavaException;
@@ -548,7 +540,7 @@
   function Interp(program) {
     this.program = program;
     this.classes = Object.create(null);
-    this.statics = Object.create(null); // synthetic top-level methods
+    this.statics = Object.create(null);
     this.global = new Env(null);
     this.out = [];
     this.iterations = 0;
@@ -576,7 +568,7 @@
         }
       else topStmts.push(it);
     }
-    // find a class with main
+
     for (var cn in this.classes) {
       var cls = this.classes[cn];
       for (i = 0; i < cls.methods.length; i++) {
@@ -914,7 +906,7 @@
         if (th2 && th2.t === 'object' && th2.v.fields[target.v]) { c = th2.v.fields[target.v]; }
         else rt('RuntimeException', 'متغير مش معروف: ' + target.v);
       }
-      // keep declared type container
+
       c.t = val.t === 'null' ? c.t : (isNumT(c.t) && isNumT(val.t) ? c.t : val.t);
       if (isIntT(c.t) && isNumT(val.t)) { c.v = Math.trunc(val.v); return val; }
       c.v = val.v; return val;
@@ -982,7 +974,7 @@
     var cdef = this.classes[type];
     if (!cdef) rt('RuntimeException', 'كلاس مش موجود في المعمل: ' + type);
     var obj = cell('object', { cls: cdef, fields: Object.create(null) });
-    // init fields along super chain (super first)
+
     var chain = [];
     var cc = cdef;
     while (cc) { chain.unshift(cc); cc = cc.superName ? this.classes[cc.superName] : null; }
@@ -994,14 +986,14 @@
         obj.v.fields[f.name] = f.init ? this.evalExpr(f.init, fenv, obj, chain[ci]) : defaultCell(f.type);
       }
     }
-    // constructor
+
     var ctor = null;
     for (var ki = 0; ki < cdef.ctors.length; ki++) if (cdef.ctors[ki].params.length === args.length) { ctor = cdef.ctors[ki]; break; }
     if (ctor) {
       var cenv = new Env(this.global);
       cenv.declare('this', obj);
       for (var pi = 0; pi < ctor.params.length; pi++) cenv.declare(ctor.params[pi].name, this.coerceDecl(ctor.params[pi].type, args[pi] || nullC()));
-      // super(...) call as first statement?
+
       var stmts = ctor.body.stmts.slice();
       if (stmts.length && stmts[0].kind === 'exprstmt' && stmts[0].expr.kind === 'call' && stmts[0].expr.name === 'super') {
         var sargs = stmts[0].expr.args.map(function (a) { return this.evalExpr(a, cenv, obj, cdef); }, this);
@@ -1033,7 +1025,7 @@
 
   Interp.prototype.evalCall = function (e, env, thisObj, cls) {
     var args = e.args.map(function (a) { return this.evalExpr(a, env, thisObj, cls); }, this);
-    // super(...) inside ctor is handled in evalNew; super.method()
+
     if (e.obj === null && e.name === 'super') return cell('void', null);
     if (e.obj && e.obj.kind === 'super') {
       var sup = cls && cls.superName ? this.classes[cls.superName] : null;
@@ -1043,7 +1035,7 @@
       return this.invokeMethod(env.get('this'), sm.cls, sm.m, args, null);
     }
     if (e.obj === null) {
-      // statics (synthetic top-level), then current class methods, then builtins
+
       var stList = this.statics[e.name + '/' + args.length];
       var st = null;
       if (stList) {
@@ -1204,7 +1196,6 @@
     rt('RuntimeException', 'مينفعش تنده method "' + name + '" على القيمة دي');
   };
 
-  /* ============ public API ============ */
   window.JAVA_CORE = {
     run: function (src) {
       try {

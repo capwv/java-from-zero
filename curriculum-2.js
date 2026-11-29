@@ -1,4 +1,3 @@
-/* Curriculum part 2: methods, OOP, inheritance, interfaces, collections, exceptions, capstone */
 var CURRICULUM = window.CURRICULUM || [];
 CURRICULUM.push(
 {
